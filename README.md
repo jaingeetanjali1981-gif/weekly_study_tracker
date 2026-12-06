@@ -1,30 +1,20 @@
-Program Plan:
-Track weekly study sessions (day 1-7, subject, positive minutes) using a menu loop, StudySession class, CSV storage, NumPy/Pandas analysis, and Matplotlib charts.
+# Weekly Study Time Tracker
 
-Run Instructions:
-Open the folder in VS Code and run `py tracker.py` in the terminal. Choose 1 to add, 2 to view, 3 for summary, 4 for charts, 5 to exit.
+A menu-driven Python program to log study sessions in `study_log.csv`, calculate summary stats with NumPy and Pandas, and save charts using Matplotlib.
 
-Sample CSV (study_log.csv):
-day,subject,minutes
-1,Python,45
-1,Math,30
-2,Python,60
-2,Science,40
-3,Math,50
-4,Python,75
-4,Science,35
-5,Math,45
-5,Science,55
-6,Python,50
-3,Python,30
+## How to Run
 
-Test Results:
+1. Install dependencies: `pip install pandas numpy matplotlib`
+2. Run the app: `python tracker.py`
+3. Choose options `1` to `5` in the menu to add sessions, view records, check summaries, generate charts, or exit.
 
-1. Valid entry: Added day 3, Python, 30 mins -> saved cleanly to study_log.csv.
-2. Invalid minutes entry: Entered non-numeric/invalid minutes -> caught by try/except with clear error message.
-3. Missing CSV file: Renamed study_log.csv and ran view/summary -> caught with clear file-not-found message, then restored filename.
+## Test Results
 
-Chart Observations:
+1. **Valid Entry:** Chose option `1`, entered day `3`, subject `Python`, and minutes `30` — saved to `study_log.csv` with confirmation message.
+2. **Invalid Minutes Entry:** Chose option `1` and entered `-10` or text for minutes — rejected with a clear validation/error message without crashing.
+3. **Missing CSV File:** Removed or renamed `study_log.csv` before viewing/analyzing — handled cleanly via `try/except` with a clear error message.
 
-1. Subject chart: Python has the highest total study minutes compared to Math and Science.
-2. Day chart: Study minutes vary across days, showing clear peak and lighter study days.
+## Chart Observations
+
+1. **By Subject:** Study time is concentrated most heavily in the top subject, showing where focus is highest across the week.
+2. **By Day:** Total daily minutes fluctuate across days, with peak study minutes on higher-output days and lighter totals on others.

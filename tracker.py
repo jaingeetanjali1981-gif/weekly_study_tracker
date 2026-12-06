@@ -4,137 +4,129 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-CSV_FILE = "study_log.csv"
+FILE_NAME = "study_log.csv"
 DAYS = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"}
 
 
 class StudySession:
     def __init__(self, day, subject, minutes):
-        self.day = int(day)
-        self.subject = subject.strip()
-        self.minutes = int(minutes)
-
-    def to_row(self):
-        return [self.day, self.subject, self.minutes]
+        self.day = day
+        self.subject = subject
+        self.minutes = minutes
 
 
-def load_sessions(filename=CSV_FILE):
-    sessions = []
+def make_sample_csv():
+    if not os.path.exists(FILE_NAME):
+        rows = [
+            ["day", "subject", "minutes"],
+            [1, "Python", 45],
+            [1, "Math", 30],
+            [2, "Physics", 50],
+            [2, "Python", 40],
+            [3, "Math", 35],
+            [3, "Physics", 25],
+            [4, "Python", 60],
+            [4, "Math", 45],
+            [5, "Physics", 40],
+            [5, "Python", 55],
+            [6, "Math", 30],
+        ]
+        with open(FILE_NAME, "w", newline="") as f:
+            csv.writer(f).writerows(rows)
+
+
+def add_session():
     try:
-        with open(filename, mode="r", newline="", encoding="utf-8") as f:
-            for row in csv.DictReader(f):
-                sessions.append(StudySession(row["day"], row["subject"], row["minutes"]))
-    except FileNotFoundError:
-        print(f"Error: '{filename}' not found.")
-    except (KeyError, ValueError) as e:
-        print(f"Error reading '{filename}': {e}")
-    return sessions
-
-
-def add_session(filename=CSV_FILE):
-    try:
-        day = int(input("Enter day (1-7, 1=Mon): ").strip())
-        if not 1 <= day <= 7:
-            print("Invalid day. Enter 1 to 7.")
+        day = int(input("Day (1-7, 1=Mon): "))
+        if day < 1 or day > 7:
+            print("Enter a day from 1 to 7.")
             return
-        subject = input("Enter subject: ").strip()
+
+        subject = input("Subject: ").strip()
         if not subject:
             print("Subject cannot be empty.")
             return
-        minutes = int(input("Enter minutes studied: ").strip())
+
+        minutes = int(input("Minutes studied: "))
         if minutes <= 0:
-            print("Minutes must be a positive whole number.")
+            print("Minutes must be a positive number.")
             return
 
         session = StudySession(day, subject, minutes)
-        file_exists = os.path.exists(filename) and os.path.getsize(filename) > 0
-        with open(filename, mode="a", newline="", encoding="utf-8") as f:
+        file_exists = os.path.exists(FILE_NAME)
+        with open(FILE_NAME, "a", newline="") as f:
             writer = csv.writer(f)
             if not file_exists:
                 writer.writerow(["day", "subject", "minutes"])
-            writer.writerow(session.to_row())
-        print("Session saved!")
+            writer.writerow([session.day, session.subject, session.minutes])
+        print("Saved!")
     except ValueError:
-        print("Invalid input: day and minutes must be whole numbers.")
-    except OSError as e:
-        print(f"File error: {e}")
+        print("Invalid input. Enter numbers for day and minutes.")
 
 
-def view_sessions(filename=CSV_FILE):
-    sessions = load_sessions(filename)
-    if not sessions:
-        print("No sessions found.")
-        return
-    print("\n--- Saved Study Sessions ---")
-    for i, s in enumerate(sessions, start=1):
-        print(f"{i}. {DAYS.get(s.day, s.day)} (Day {s.day}) | {s.subject} | {s.minutes} mins")
-
-
-def show_summary(filename=CSV_FILE):
+def view_sessions():
     try:
-        df = pd.read_csv(filename)
-        if df.empty:
-            print("No data in CSV.")
-            return
-        mins = df["minutes"].to_numpy()
-        print("\n--- Summary ---")
-        print(f"Total minutes: {np.sum(mins)}")
-        print(f"Average per session: {np.mean(mins):.2f}")
-        print(f"Longest session: {np.max(mins)}")
-
-        print("\n--- Total Minutes by Subject ---")
-        print(df.groupby("subject")["minutes"].sum().to_string())
-
-        print("\n--- Total Minutes by Day ---")
-        print(df.groupby("day")["minutes"].sum().sort_index().to_string())
+        df = pd.read_csv(FILE_NAME)
+        print("\nSaved Sessions:")
+        print(df.to_string(index=False))
     except FileNotFoundError:
-        print(f"Error: '{filename}' not found.")
-    except Exception as e:
-        print(f"Error: {e}")
+        print("CSV file not found.")
 
 
-def display_charts(filename=CSV_FILE):
+def show_summary():
     try:
-        df = pd.read_csv(filename)
-        if df.empty:
-            print("No data to plot.")
-            return
+        df = pd.read_csv(FILE_NAME)
+        mins = df["minutes"].to_numpy()
+
+        print("\nSummary:")
+        print("Total minutes:", np.sum(mins))
+        print("Average minutes:", round(float(np.mean(mins)), 2))
+        print("Longest session:", np.max(mins))
+
+        print("\nBy Subject:")
+        print(df.groupby("subject")["minutes"].sum())
+
+        print("\nBy Day:")
+        print(df.groupby("day")["minutes"].sum().sort_index())
+    except FileNotFoundError:
+        print("CSV file not found.")
+
+
+def show_charts():
+    try:
+        df = pd.read_csv(FILE_NAME)
 
         by_subject = df.groupby("subject")["minutes"].sum()
         plt.figure(figsize=(7, 4))
-        plt.bar(by_subject.index, by_subject.values)
-        plt.title("Total Study Minutes by Subject")
+        by_subject.plot(kind="bar")
+        plt.title("Total Minutes by Subject")
         plt.xlabel("Subject")
-        plt.ylabel("Total Minutes")
+        plt.ylabel("Minutes")
         plt.tight_layout()
         plt.savefig("chart_by_subject.png")
-        plt.show()
+        plt.close()
 
         by_day = df.groupby("day")["minutes"].sum().sort_index()
-        labels = [f"{d} ({DAYS.get(d, '')})" for d in by_day.index]
+        labels = [f"{d} ({DAYS.get(d, d)})" for d in by_day.index]
         plt.figure(figsize=(7, 4))
         plt.plot(labels, by_day.values, marker="o")
-        plt.title("Total Study Minutes by Day")
+        plt.title("Total Minutes by Day")
         plt.xlabel("Day")
-        plt.ylabel("Total Minutes")
+        plt.ylabel("Minutes")
         plt.tight_layout()
         plt.savefig("chart_by_day.png")
-        plt.show()
+        plt.close()
+
+        print("Charts saved: chart_by_subject.png and chart_by_day.png")
     except FileNotFoundError:
-        print(f"Error: '{filename}' not found.")
-    except Exception as e:
-        print(f"Error: {e}")
+        print("CSV file not found.")
 
 
 def main():
+    make_sample_csv()
     while True:
-        print("\n1. Add a session")
-        print("2. View saved sessions")
-        print("3. Show summary")
-        print("4. Display charts")
-        print("5. Exit")
+        print("\n1. Add session  2. View sessions  3. Summary  4. Charts  5. Exit")
         choice = input("Choose (1-5): ").strip()
-
         if choice == "1":
             add_session()
         elif choice == "2":
@@ -142,12 +134,12 @@ def main():
         elif choice == "3":
             show_summary()
         elif choice == "4":
-            display_charts()
+            show_charts()
         elif choice == "5":
             break
         else:
-            print("Enter 1 to 5.")
+            print("Choose 1 to 5.")
 
 
 if __name__ == "__main__":
-    main()
+    main() 
